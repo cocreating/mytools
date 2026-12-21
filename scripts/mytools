@@ -23,7 +23,7 @@ Step-by-Step Custom Command Usage:
 
 Tools: img2webp, ytdl, vidglue (videoglue), vid2webm, vid2gif, videoWithoutAudio, vidoptim,
 vidglitch (videoglitch), vidcuts (videocuts), videoeffects (vidfx), videorandfram (vidrandfram),
-vid2audio, wav2mp3, wav2tempo, wavreverse, wavpitch, wavnorm, wavfade, wavtrim, wavfx,
+vid2audio, wav2mp3 (audio2mp3 / m4a2mp3 / aac2mp3), wav2tempo, wavreverse, wavpitch, wavnorm, wavfade, wavtrim, wavfx,
 media-info, thumloc, webloc2md.
 EOF
 }
@@ -44,6 +44,7 @@ case "${1:-}" in
   videocuts) exec "$SCRIPT_DIR/vidcuts" "${@:2}" ;;
   vidfx) exec "$SCRIPT_DIR/videoeffects" "${@:2}" ;;
   vidrandfram) exec "$SCRIPT_DIR/videorandfram" "${@:2}" ;;
+  audio2mp3|m4a2mp3|aac2mp3) exec "$SCRIPT_DIR/wav2mp3" "${@:2}" ;;
   "") ;;
   *)
     if [ -x "$SCRIPT_DIR/$1" ] && [ "$1" != "mytools" ]; then
@@ -77,7 +78,7 @@ OPTION=$(printf '%s\n' \
   'vid2gif — 👾 Video to palette-optimized GIF' \
   'videoWithoutAudio — 🔇 Remove video audio (optional preserve tracks)' \
   'vid2audio — 🔊 Extract video audio to WAV / MP3' \
-  'wav2mp3 — 🎧 Convert WAV audio to MP3' \
+  'wav2mp3 — 🎧 Convert WAV / M4A / AAC / FLAC to MP3 (audio2mp3)' \
   'wav2tempo — 🥁 Retime WAV by BPM (outputs WAV or MP3)' \
   'wavreverse — 🔄 Reverse WAV audio (outputs WAV or MP3)' \
   'wavpitch — 🎼 Shift WAV pitch / varispeed (outputs WAV or MP3)' \
@@ -122,7 +123,10 @@ case "$TOOL" in
   vid2webm|vid2gif|videoWithoutAudio|vidoptim|vid2audio|videorandfram|vidrandfram)
     EXT_FILTER='\.(mp4|mov|avi|mkv|webm|m4v)$'
     ;;
-  wav2mp3|wav2tempo|wavreverse|wavpitch|wavnorm|wavfade|wavtrim|wavfx)
+  wav2mp3)
+    EXT_FILTER='\.(wav|m4a|aac|flac|aiff|aif|ogg)$'
+    ;;
+  wav2tempo|wavreverse|wavpitch|wavnorm|wavfade|wavtrim|wavfx)
     EXT_FILTER='\.(wav)$'
     ;;
 esac
@@ -162,6 +166,15 @@ case "$TOOL" in
 esac
 
 case "$TOOL" in
+  wav2mp3)
+    BR_CHOICE=$(printf '%s\n' \
+      '192 — 🎵 Standard 192kbps MP3 (default)' \
+      '320 — 💎 Maximum fidelity 320kbps MP3' \
+      '256 — 🎶 High quality 256kbps MP3' \
+      '128 — 📦 Compact 128kbps MP3 (voice/podcasts)' | fzf --no-mouse --prompt='wav2mp3 bitrate > ' --height=35% --layout=reverse --border=horizontal || true)
+    [ -n "$BR_CHOICE" ] || { echo 'Canceled.'; exit 0; }
+    exec "$SCRIPT_DIR/wav2mp3" -b "${BR_CHOICE%% *}" "${FILE_ARRAY[@]}"
+    ;;
   vidoptim)
     P_CHOICE=$(printf '%s\n' \
       'web — 🌐 H.264, CRF 23, max 1080p (default)' \
@@ -177,9 +190,9 @@ case "$TOOL" in
       'delay-250 — 🔁 250ms slapback echo delay' \
       'lofi-800 — 📻 Warm 800Hz low-pass filter' | fzf --no-mouse --prompt='wavfx preset > ' --height=40% --layout=reverse --border=horizontal || true)
     case "${FX_CHOICE%% *}" in
-      room|hall|space) exec "$SCRIPT_DIR/wavfx" "${AUDIO_FMT_FLAGS[@]}" --reverb "${FX_CHOICE%% *}" "${FILE_ARRAY[@]}" ;;
-      delay-250) exec "$SCRIPT_DIR/wavfx" "${AUDIO_FMT_FLAGS[@]}" --delay 250 "${FILE_ARRAY[@]}" ;;
-      lofi-800) exec "$SCRIPT_DIR/wavfx" "${AUDIO_FMT_FLAGS[@]}" --lowpass 800 "${FILE_ARRAY[@]}" ;;
+      room|hall|space) exec "$SCRIPT_DIR/wavfx" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} --reverb "${FX_CHOICE%% *}" "${FILE_ARRAY[@]}" ;;
+      delay-250) exec "$SCRIPT_DIR/wavfx" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} --delay 250 "${FILE_ARRAY[@]}" ;;
+      lofi-800) exec "$SCRIPT_DIR/wavfx" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} --lowpass 800 "${FILE_ARRAY[@]}" ;;
     esac
     ;;
   wavpitch)
@@ -190,8 +203,8 @@ case "$TOOL" in
       '-5 — ⬇️ Down 5 semitones (deep vocal)' \
       'tape — 📼 -4 semitones Varispeed (slow tape drop)' | fzf --no-mouse --prompt='wavpitch shift > ' --height=40% --layout=reverse --border=horizontal || true)
     case "${SEMI_CHOICE%% *}" in
-      tape) exec "$SCRIPT_DIR/wavpitch" "${AUDIO_FMT_FLAGS[@]}" --varispeed -s -4 "${FILE_ARRAY[@]}" ;;
-      +2|+5|-2|-5) exec "$SCRIPT_DIR/wavpitch" "${AUDIO_FMT_FLAGS[@]}" -s "${SEMI_CHOICE%% *}" "${FILE_ARRAY[@]}" ;;
+      tape) exec "$SCRIPT_DIR/wavpitch" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} --varispeed -s -4 "${FILE_ARRAY[@]}" ;;
+      +2|+5|-2|-5) exec "$SCRIPT_DIR/wavpitch" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} -s "${SEMI_CHOICE%% *}" "${FILE_ARRAY[@]}" ;;
     esac
     ;;
   wavfade)
@@ -200,11 +213,11 @@ case "$TOOL" in
       'smooth — 🌊 0.5s in / 1.0s out (musical pad envelope)' \
       'long — 🌅 1.5s in / 2.0s out (cinematic swell)' | fzf --no-mouse --prompt='wavfade envelope > ' --height=35% --layout=reverse --border=horizontal || true)
     case "${FADE_CHOICE%% *}" in
-      smooth) exec "$SCRIPT_DIR/wavfade" "${AUDIO_FMT_FLAGS[@]}" -i 0.5 -o 1.0 "${FILE_ARRAY[@]}" ;;
-      long) exec "$SCRIPT_DIR/wavfade" "${AUDIO_FMT_FLAGS[@]}" -i 1.5 -o 2.0 "${FILE_ARRAY[@]}" ;;
-      *) exec "$SCRIPT_DIR/wavfade" "${AUDIO_FMT_FLAGS[@]}" -i 0.1 -o 0.2 "${FILE_ARRAY[@]}" ;;
+      smooth) exec "$SCRIPT_DIR/wavfade" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} -i 0.5 -o 1.0 "${FILE_ARRAY[@]}" ;;
+      long) exec "$SCRIPT_DIR/wavfade" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} -i 1.5 -o 2.0 "${FILE_ARRAY[@]}" ;;
+      *) exec "$SCRIPT_DIR/wavfade" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} -i 0.1 -o 0.2 "${FILE_ARRAY[@]}" ;;
     esac
     ;;
 esac
 
-exec "$SCRIPT_DIR/$TOOL" "${AUDIO_FMT_FLAGS[@]}" "${FILE_ARRAY[@]}"
+exec "$SCRIPT_DIR/$TOOL" ${AUDIO_FMT_FLAGS[@]+"${AUDIO_FMT_FLAGS[@]}"} "${FILE_ARRAY[@]}"

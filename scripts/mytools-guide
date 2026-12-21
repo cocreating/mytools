@@ -32,7 +32,7 @@ show_overview() {
 
 🎵 AUDIO & WAV/MP3 TOOLS 🎧  (All wav* tools support -m/--mp3 & -b <kbps>!)
   vid2audio         Extract crisp audio streams from video (WAV / MP3) 🔊
-  wav2mp3           Convert heavy WAV audio to lightweight MP3 🎶
+  wav2mp3           Convert WAV, M4A, AAC, FLAC, AIFF or OGG audio to MP3 🎶
   wav2tempo         Retime WAV tempo to a target BPM using aubio (WAV / MP3) 🥁
   wavreverse        Reverse WAV audio sample-accurately (WAV / MP3) 🔄
   wavpitch          Shift WAV pitch by semitones or tape varispeed (WAV / MP3) 🎼
@@ -107,7 +107,7 @@ TOOL                 ONE-LINER COMMAND                                  WHAT IT 
 ───────────────────────────────────────────────────────────────────────────────
 vid2audio            vid2audio -f mp3 -b 256 video.mp4                  Extract 256kbps MP3 from video
 vid2audio            vid2audio video.mov                                Extract lossless 16-bit PCM WAV
-wav2mp3              wav2mp3 -b 320 *.wav                               Batch convert WAVs to 320kbps MP3
+wav2mp3              wav2mp3 -b 320 *.wav *.m4a *.aac                   Batch convert WAV/M4A/AAC to 320kbps MP3
 wavnorm              wavnorm podcast.wav                                Normalize loudness to -14 LUFS
 wavnorm              wavnorm -m -l -16 interview.wav                    Normalize to -16 LUFS & save MP3
 wavnorm              wavnorm --peak -1 master.wav                       Sample-peak normalize to -1 dBFS
@@ -281,9 +281,9 @@ EOF
       ;;
     wav2mp3)
       cat <<'EOF'
-wav2mp3 track.wav	Convert WAV to 192kbps MP3
-wav2mp3 -b 320 *.wav	Batch convert all WAVs in folder to 320kbps MP3
-wav2mp3 -b 256 -o ./mp3 *.wav	Convert all WAVs into ./mp3 folder at 256kbps
+wav2mp3 track.m4a	Convert M4A/AAC/WAV to 192kbps MP3 (preserves metadata)
+wav2mp3 -a -b 320	Batch convert all WAV/M4A/AAC/FLAC in folder to 320kbps MP3
+wav2mp3 -b 256 -o ./mp3 *.aac *.m4a	Convert all AAC/M4A files into ./mp3 at 256kbps
 EOF
       ;;
     wav2tempo)
@@ -777,24 +777,28 @@ EOF
       ;;
     wav2mp3)
       cat <<'EOF'
-🎧 wav2mp3 — WAV to MP3 Audio Converter 🎶
+🎧 wav2mp3 — Audio (WAV / M4A / AAC / FLAC) to MP3 Converter 🎶
 
 Usage:
   wav2mp3 [options] <audio...>
 
 Description:
-  Converts heavy uncompressed WAV (or AIFF/FLAC/M4A) audio into compact, high-quality MP3 files! 📦
+  Converts WAV, M4A, AAC, FLAC, AIFF, and OGG audio into compact, high-quality MP3 files! 📦
+  Preserves audio metadata tags and safely strips embedded cover art/video streams (-vn).
+  Also accessible via: mytools audio2mp3 | mytools m4a2mp3 | mytools aac2mp3
 
 Options:
   -b, --bitrate <kbps>    MP3 bitrate in kbps (default: 192; e.g. 128, 192, 256, 320) 🎚️
   -o, --output-dir <dir>  Write MP3 files to this directory 📂
+  -a, --all               Batch convert all supported audio files in current folder 🗂️
   -f, --force             Overwrite existing MP3 files ⚡
   -n, --dry-run           Preview planned outputs only 📝
 
 Short Code Sheet:
-  wav2mp3 interview.wav                         # convert to 192kbps MP3
-  wav2mp3 -b 320 master.wav                     # maximum fidelity 320kbps MP3
-  wav2mp3 -b 256 -o ./mp3 *.wav                 # batch convert all WAVs into ./mp3
+  wav2mp3 interview.m4a                         # convert M4A to 192kbps MP3
+  wav2mp3 voice-memo.aac                        # convert AAC to 192kbps MP3
+  wav2mp3 -a -b 320                             # batch convert all audio in folder to 320kbps MP3
+  wav2mp3 -b 256 -o ./mp3 *.m4a *.aac           # batch convert M4A/AAC into ./mp3
 EOF
       ;;
     wav2tempo)
@@ -1179,7 +1183,7 @@ interactive_guide() {
     'vid2gif — 👾 Create palette-optimized animated GIFs' \
     'videoWithoutAudio — 🔇 Remove audio (optionally preserve tracks)' \
     'vid2audio — 🔊 Extract WAV or MP3 audio from video' \
-    'wav2mp3 — 🎧 Convert WAV audio to MP3' \
+    'wav2mp3 — 🎧 Convert WAV / M4A / AAC / FLAC to MP3' \
     'wav2tempo — 🥁 Retime WAV by BPM (outputs WAV or MP3)' \
     'wavreverse — 🔄 Reverse WAV audio (outputs WAV or MP3)' \
     'wavpitch — 🎼 Shift WAV pitch / varispeed (outputs WAV or MP3)' \

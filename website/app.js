@@ -302,19 +302,22 @@ const TOOLS_DATA = [
     id: "wav2mp3",
     name: "wav2mp3",
     category: "audio",
-    signature: "wav2mp3 [options] <wav...>",
-    summary: "Converts heavy uncompressed WAV audio into compact, high-quality MP3 files.",
+    signature: "wav2mp3 [options] <audio...>",
+    summary: "Converts WAV, M4A, AAC, FLAC, AIFF, and OGG audio into compact, high-quality MP3 files while preserving metadata.",
     flags: [
-      { flag: "--bitrate <kbps>", desc: "Audio bitrate in kbps (default: 192)" },
+      { flag: "-b, --bitrate <kbps>", desc: "MP3 bitrate in kbps (default: 192)" },
       { flag: "-o, --output-dir <d>", desc: "Output directory" },
+      { flag: "-a, --all", desc: "Batch convert all supported audio files in current folder" },
+      { flag: "-f, --force", desc: "Overwrite existing MP3 files" },
       { flag: "-n, --dry-run", desc: "Preview files to be converted" }
     ],
     examples: [
       { cmd: "wav2mp3 master.wav", note: "Standard 192kbps MP3 conversion" },
-      { cmd: "wav2mp3 --bitrate 320 album-track.wav", note: "Maximum fidelity 320kbps MP3" },
-      { cmd: "wav2mp3 -o ./mp3 *.wav", note: "Batch convert folder into ./mp3" }
+      { cmd: "wav2mp3 song.m4a voice.aac", note: "Convert M4A & AAC to MP3 (preserves tags, skips cover art)" },
+      { cmd: "wav2mp3 -a -b 320", note: "Batch convert all WAV/M4A/AAC/FLAC in folder to 320kbps MP3" },
+      { cmd: "wav2mp3 -b 256 -o ./mp3 *.m4a *.aac", note: "Batch convert M4A/AAC into ./mp3" }
     ],
-    details: "Powered by libmp3lame with optimal VBR/CBR handling. Never touches source WAV files."
+    details: "Powered by libmp3lame with -vn -map_metadata 0 to keep tags and avoid cover-art errors on M4A files. Accessible in mytools with full .m4a/.aac picker support and bitrate selector, or via aliases mytools audio2mp3, m4a2mp3, and aac2mp3."
   },
   {
     id: "wav2tempo",
@@ -2218,16 +2221,17 @@ class CommandStudio {
           <select class="control-select" id="c_w2m_bitrate">
             <option value="192">192 kbps (Standard)</option>
             <option value="320" selected>320 kbps (Mastering / Archival)</option>
+            <option value="256">256 kbps (High Quality)</option>
             <option value="128">128 kbps (Compact Voice)</option>
           </select>
         </div>
         <div class="control-group">
-          <label class="control-label">Input WAV:</label>
-          <input type="text" class="control-input" id="c_input" value="master.wav">
+          <label class="control-label">Input Audio (WAV / M4A / AAC):</label>
+          <input type="text" class="control-input" id="c_input" value="song.m4a">
         </div>
         <div class="control-group" style="justify-content: center;">
           <label class="control-checkbox-label">
-            <input type="checkbox" id="c_all"> All WAVs in folder (-a)
+            <input type="checkbox" id="c_all"> All audio files in folder (-a)
           </label>
         </div>
       `;
@@ -2590,7 +2594,7 @@ class CommandStudio {
     } else if (this.currentTool === "wav2mp3") {
       const br = document.getElementById("c_w2m_bitrate")?.value || "320";
       const all = document.getElementById("c_all")?.checked;
-      const inp = document.getElementById("c_input")?.value || "master.wav";
+      const inp = document.getElementById("c_input")?.value || "song.m4a";
 
       if (br !== "192") cmd += ` -b ${br}`;
       if (all) cmd += " -a";
@@ -2998,7 +3002,7 @@ const CHEATSHEET_DATA = [
   { category: "audio", tool: "wavfx", alias: "", goal: "Spacious concert hall reverb + 300ms slapback delay to MP3", cmd: "wavfx --reverb hall --delay 300 -m vocal.wav" },
   { category: "audio", tool: "wavfx", alias: "", goal: "Lo-Fi underwater lowpass filter (900Hz) + bass boost", cmd: "wavfx --lowpass 900 --bass +5 -m loop.wav" },
   { category: "audio", tool: "wavreverse", alias: "", goal: "Reverse cymbal/riser audio and export directly to MP3", cmd: "wavreverse -m cymbal.wav" },
-  { category: "audio", tool: "wav2mp3", alias: "", goal: "Batch convert all WAV files in folder to 320kbps MP3", cmd: "wav2mp3 -a -b 320" },
+  { category: "audio", tool: "wav2mp3", alias: "m4a2mp3 / aac2mp3", goal: "Batch convert all WAV/M4A/AAC/FLAC files in folder to 320kbps MP3", cmd: "wav2mp3 -a -b 320" },
   { category: "audio", tool: "vid2audio", alias: "", goal: "Extract video soundtrack directly to 320kbps MP3", cmd: "vid2audio --format mp3 -b 320 interview.mp4" },
 
   // Image, Web & Core

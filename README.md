@@ -244,15 +244,17 @@ vid2audio --format mp3 --bitrate 128 -o ./audio trailer.mov
 
 Extracts crisp audio streams from video files into uncompressed WAV or MP3.
 
-### Audio to MP3: `wav2mp3`
+### Audio to MP3: `wav2mp3` (aliases: `mytools audio2mp3`, `m4a2mp3`, `aac2mp3`)
 
 ```bash
 wav2mp3 interview.wav
-wav2mp3 --bitrate 256 interview.wav
-wav2mp3 -n -o ./mp3 *.wav                   # preview first
+wav2mp3 song.m4a voice-memo.aac            # convert M4A & AAC (preserves metadata)
+wav2mp3 --bitrate 256 song.m4a
+wav2mp3 -a -b 320                           # batch convert all WAV/M4A/AAC/FLAC/AIFF/OGG in folder
+wav2mp3 -n -o ./mp3 *.m4a *.aac             # preview first
 ```
 
-Converts heavy WAV audio into compact, high-quality MP3 files.
+Converts WAV, M4A, AAC, FLAC, AIFF, and OGG audio into compact, high-quality MP3 files using `libmp3lame`. Preserves audio metadata tags (`-map_metadata 0`) and safely strips embedded cover art/video streams (`-vn`). In the interactive `mytools` launcher, selecting `wav2mp3` shows all supported audio formats and prompts for an MP3 bitrate (`192` / `320` / `256` / `128` kbps).
 
 All WAV processing tools (`wav2tempo`, `wavreverse`, `wavpitch`, `wavnorm`, `wavfade`, `wavtrim`, `wavfx`) output uncompressed WAV by default, and also support `-m, --mp3` (or `--format mp3`) and `-b, --bitrate <kbps>` to output high-quality MP3 directly!
 

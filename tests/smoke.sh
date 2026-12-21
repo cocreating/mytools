@@ -80,6 +80,26 @@ if command -v ffmpeg >/dev/null 2>&1; then
   bash "$ROOT/scripts/wavreverse" --format mp3 -o "$TEST_OUT_DIR" "$TEST_WAV" >/dev/null
   [ -f "$TEST_OUT_DIR/$(basename "${TEST_WAV%.*}")-reversed.mp3" ]
 
+  # Test M4A and AAC conversion to MP3 via wav2mp3 and mytools aliases
+  TEST_AUDIO_DIR="$(mktemp -d "${TMPDIR:-/tmp}/test_audio_XXXXXX")"
+  ffmpeg -y -f lavfi -i "sine=frequency=440:duration=1" -c:a aac -b:a 128k "$TEST_AUDIO_DIR/sample.m4a" >/dev/null 2>&1
+  ffmpeg -y -f lavfi -i "sine=frequency=660:duration=1" -c:a aac -b:a 128k "$TEST_AUDIO_DIR/sample_clip.aac" >/dev/null 2>&1
+
+  bash "$ROOT/scripts/wav2mp3" -b 192 -o "$TEST_OUT_DIR" "$TEST_AUDIO_DIR/sample.m4a" "$TEST_AUDIO_DIR/sample_clip.aac" >/dev/null
+  [ -f "$TEST_OUT_DIR/sample.mp3" ]
+  [ -f "$TEST_OUT_DIR/sample_clip.mp3" ]
+
+  ALL_DRY="$(cd "$TEST_AUDIO_DIR" && bash "$ROOT/scripts/wav2mp3" -a -n)"
+  echo "$ALL_DRY" | grep -q "sample.mp3"
+  echo "$ALL_DRY" | grep -q "sample_clip.mp3"
+
+  M4A_ALIAS_DRY="$(bash "$ROOT/scripts/mytools" m4a2mp3 -n "$TEST_AUDIO_DIR/sample.m4a")"
+  echo "$M4A_ALIAS_DRY" | grep -q "sample.mp3"
+
+  AAC_ALIAS_DRY="$(bash "$ROOT/scripts/mytools" aac2mp3 -n "$TEST_AUDIO_DIR/sample_clip.aac")"
+  echo "$AAC_ALIAS_DRY" | grep -q "sample_clip.mp3"
+  rm -rf "$TEST_AUDIO_DIR"
+
   if command -v cwebp >/dev/null 2>&1; then
     # Dry-run smoke test for img2webp with -width, -q, and -a
     ffmpeg -y -f lavfi -i color=c=blue:s=100x100:d=1 -vframes 1 "$TEST_IMG_DIR/test.png" >/dev/null 2>&1

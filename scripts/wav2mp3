@@ -1,17 +1,79 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SOURCE_PATH="${BASH_SOURCE[0]}"; while [ -h "$SOURCE_PATH" ]; do SOURCE_DIR="$(cd -P "$(dirname "$SOURCE_PATH")" && pwd)"; SOURCE_LINK="$(readlink "$SOURCE_PATH")"; case "$SOURCE_LINK" in /*) SOURCE_PATH="$SOURCE_LINK";; *) SOURCE_PATH="$SOURCE_DIR/$SOURCE_LINK";; esac; done; SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE_PATH")" && pwd)"; source "$SCRIPT_DIR/lib/common.sh"
-BITRATE=192; OUTPUT_DIR=""; FORCE=0; DRY_RUN=0; FILES=()
+
+BITRATE=192; OUTPUT_DIR=""; FORCE=0; DRY_RUN=0; ALL_FILES=0; FILES=()
+EXT_FILTER='\.(wav|m4a|aac|flac|aiff|aif|ogg)$'
+
 usage() { cat <<EOF
 Usage: wav2mp3 [options] <audio...>
-  -b, --bitrate <kbps>  MP3 bitrate (default: $BITRATE)
-  -o, --output-dir <d>  Write files here
-  -f, --force           Overwrite existing files
+Convert WAV, M4A, AAC, FLAC, AIFF, or OGG audio files to MP3.
+
+Options:
+  -b, --bitrate <kbps>  MP3 bitrate in kbps (default: $BITRATE)
+  -o, --output-dir <d>  Write MP3 files into this directory
+  -a, --all             Batch convert all supported audio files in current folder
+  -f, --force           Overwrite existing MP3 files
   -n, --dry-run         Show planned outputs only
+  -h, --help            Show this help message
 EOF
 }
-while [ "$#" -gt 0 ]; do case "$1" in -b|--bitrate) BITRATE="${2:?$1 requires a value}"; shift 2;; -o|--output-dir) OUTPUT_DIR="${2:?$1 requires a value}"; shift 2;; -f|--force) FORCE=1; shift;; -n|--dry-run) DRY_RUN=1; shift;; -h|--help) usage; exit 0;; -*) echo "Unknown option: $1" >&2; exit 1;; *) FILES+=("$1"); shift;; esac; done
-[ "${#FILES[@]}" -gt 0 ] || { usage >&2; exit 1; }; [[ "$BITRATE" =~ ^[0-9]+$ ]] || { echo "Bitrate must be numeric." >&2; exit 1; }; require_commands ffmpeg
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -b|--bitrate) BITRATE="${2:?$1 requires a value}"; shift 2;;
+    -o|--output-dir) OUTPUT_DIR="${2:?$1 requires a value}"; shift 2;;
+    -a|--all) ALL_FILES=1; shift;;
+    -f|--force) FORCE=1; shift;;
+    -n|--dry-run) DRY_RUN=1; shift;;
+    -h|--help) usage; exit 0;;
+    -*) echo "Unknown option: $1" >&2; exit 1;;
+    *) FILES+=("$1"); shift;;
+  esac
+done
+
+if [ "$ALL_FILES" -eq 1 ]; then
+  while IFS= read -r f; do
+    [ -n "$f" ] && FILES+=("$f")
+  done < <(find . -maxdepth 1 -type f 2>/dev/null | sed 's#^./##' | grep -Ei "$EXT_FILTER" | sort || true)
+fi
+
+[ "${#FILES[@]}" -gt 0 ] || {
+  if [ "$ALL_FILES" -eq 1 ]; then
+    echo "⚠️  No supported audio files (.wav, .m4a, .aac, .flac, .aiff, .ogg) found in current folder." >&2
+    exit 1
+  fi
+  usage >&2
+  exit 1
+}
+[[ "$BITRATE" =~ ^[0-9]+$ ]] || { echo "Bitrate must be numeric." >&2; exit 1; }
+require_commands ffmpeg
 [ -z "$OUTPUT_DIR" ] || OUTPUT_DIR="$(ensure_output_dir "$OUTPUT_DIR")"
-for input in "${FILES[@]}"; do [ -f "$input" ] || { echo "⚠️  Not a file: $input" >&2; continue; }; out="${OUTPUT_DIR:-$(dirname "$input")}/$(basename "${input%.*}").mp3"; [ "$DRY_RUN" -eq 1 ] && { echo "📝 Would create: $out"; continue; }; output_is_safe "$out" "$FORCE" || continue; echo "▶️  $input → $out"; ffmpeg -hide_banner -loglevel error -stats -i "$input" -c:a libmp3lame -b:a "${BITRATE}k" "$out"; done
-notify "MP3 conversion complete." "wav2mp3"
+
+converted=0; skipped=0
+for input in "${FILES[@]}"; do
+  [ -f "$input" ] || { echo "⚠️  Not a file: $input" >&2; skipped=$((skipped + 1)); continue; }
+  in_dir="$(cd "$(dirname "$input")" && pwd)"
+  out_dir="${OUTPUT_DIR:-$in_dir}"
+  base="$(basename "$input")"
+  out="${out_dir}/${base%.*}.mp3"
+
+  if [ "${in_dir}/${base}" = "$out" ]; then
+    echo "⚠️  Skipped (input is already target MP3; pass -o <dir> to copy/re-encode): $input" >&2
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "📝 Would create: $out (${BITRATE}k MP3)"
+    continue
+  fi
+  output_is_safe "$out" "$FORCE" || { skipped=$((skipped + 1)); continue; }
+  echo "▶️  $input → $out (${BITRATE}k)"
+  ffmpeg -hide_banner -loglevel error -stats -i "$input" -vn -map_metadata 0 -c:a libmp3lame -b:a "${BITRATE}k" "$out"
+  converted=$((converted + 1))
+done
+
+if [ "$DRY_RUN" -eq 0 ]; then
+  echo "✅ Done: ${converted} converted, ${skipped} skipped."
+  notify "MP3 conversion complete (${converted} file(s))." "wav2mp3"
+fi

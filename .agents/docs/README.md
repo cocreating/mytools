@@ -26,7 +26,7 @@
   - `videorandfram`: randomizes video frame order, temporal stutter, micro-jitter, and surreal time-warp loops (alias: `vidrandfram`).
 - Audio tools:
   - `vid2audio`: extracts audio streams from video files (WAV / MP3).
-  - `wav2mp3`: safe WAV to MP3 conversion.
+  - `wav2mp3`: safe WAV, M4A, AAC, FLAC, AIFF, and OGG to MP3 conversion (`-a/--all`, `-b/--bitrate`, preserves metadata with `-map_metadata 0` and `-vn`; `mytools` aliases: `audio2mp3`, `m4a2mp3`, `aac2mp3`).
   - `wav2tempo`: detects a single WAV’s BPM with `aubio` and pitch-preservingly retimes it with FFmpeg; accepts `--bpm` when detection is unavailable or unsuitable.
   - `wavreverse`: reverses one or more WAV files using FFmpeg’s `areverse` filter.
   - `wavpitch`: pitch shifts WAV files by semitones (pitch-only or tape varispeed).
@@ -47,7 +47,7 @@
 
 - Direct command usage always remains supported; the launcher is convenience only.
 - Shared helpers live in `scripts/lib/common.sh`.
-- Add matching zsh completions and README examples for new command options.
+- Add matching zsh completions, README examples, `mytools-guide` entries, and `website/app.js` catalog/studio updates whenever adding or modifying features.
 - Never overwrite media output unless a command’s explicit `--force` is present.
 - Run `bash -n scripts/* scripts/lib/common.sh install.sh` after changing shell files.
 - Keep Quick Action templates in `quick-actions/` and avoid app-specific dependencies beyond macOS.
